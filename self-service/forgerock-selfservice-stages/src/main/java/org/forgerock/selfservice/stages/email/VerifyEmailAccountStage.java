@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015-2016 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 
 package org.forgerock.selfservice.stages.email;
@@ -21,6 +22,7 @@ import static org.forgerock.json.JsonValue.field;
 import static org.forgerock.json.JsonValue.json;
 import static org.forgerock.json.JsonValue.object;
 import static org.forgerock.selfservice.core.ServiceUtils.INITIAL_TAG;
+import static org.forgerock.selfservice.stages.CommonStateFields.ACCOUNT_NOT_FOUND_FIELD;
 import static org.forgerock.selfservice.stages.CommonStateFields.EMAIL_FIELD;
 import static org.forgerock.selfservice.stages.utils.LocaleUtils.getTranslationFromLocaleMap;
 
@@ -83,8 +85,20 @@ public final class VerifyEmailAccountStage implements ProgressStage<VerifyEmailA
         Reject.ifNull(config.getVerificationLinkToken(), "Verification link token should be configured");
         Reject.ifNull(config.getIdentityEmailField(), "Identity email field should be configured");
 
-        verifyEmailState(context);
+        if (!isAccountNotFound(context, config)) {
+            verifyEmailState(context);
+        }
         return RequirementsBuilder.newEmptyRequirements();
+    }
+
+    /**
+     * Checks whether the preceding stage reported that no account was found and this stage is configured to ignore
+     * it in order to prevent account enumeration.
+     */
+    private boolean isAccountNotFound(ProcessContext context, VerifyEmailAccountConfig config) {
+        return config.isIgnoreEmptyResult()
+                && context.containsState(ACCOUNT_NOT_FOUND_FIELD)
+                && context.getState(ACCOUNT_NOT_FOUND_FIELD).asBoolean();
     }
 
     private String verifyEmailState(ProcessContext context) throws BadRequestException {
@@ -114,14 +128,24 @@ public final class VerifyEmailAccountStage implements ProgressStage<VerifyEmailA
 
     private StageResponse sendEmail(ProcessContext context, final VerifyEmailAccountConfig config)
             throws ResourceException {
-        final String mail = verifyEmailState(context);
-        final String code = UUID.randomUUID().toString();
-        context.putState("code", code);
-
         JsonValue requirements = RequirementsBuilder
                 .newInstance("Verify emailed code")
                 .addRequireProperty("code", "Enter code emailed")
                 .build();
+
+        final String code = UUID.randomUUID().toString();
+
+        if (isAccountNotFound(context, config)) {
+            // Skip sending of verification e-mail and proceed with expected requirements
+            context.putState("code", code);
+            return StageResponse.newBuilder()
+                    .setStageTag(VALIDATE_CODE_TAG)
+                    .setRequirements(requirements)
+                    .build();
+        }
+
+        final String mail = verifyEmailState(context);
+        context.putState("code", code);
 
         SnapshotTokenCallback callback = new SnapshotTokenCallback() {
 

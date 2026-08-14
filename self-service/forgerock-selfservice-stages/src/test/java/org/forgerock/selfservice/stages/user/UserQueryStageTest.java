@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015-2017 ForgeRock AS.
- * Portions Copyright 2018 Wren Security.
+ * Portions Copyright 2018-2026 Wren Security.
  */
 
 package org.forgerock.selfservice.stages.user;
@@ -23,6 +23,7 @@ import static org.forgerock.json.JsonValue.json;
 import static org.forgerock.json.JsonValue.object;
 import static org.forgerock.json.test.assertj.AssertJJsonValueAssert.assertThat;
 import static org.forgerock.selfservice.stages.CommonStateFields.ACCOUNTSTATUS_FIELD;
+import static org.forgerock.selfservice.stages.CommonStateFields.ACCOUNT_NOT_FOUND_FIELD;
 import static org.forgerock.selfservice.stages.CommonStateFields.EMAIL_FIELD;
 import static org.forgerock.selfservice.stages.CommonStateFields.USERNAME_FIELD;
 import static org.forgerock.selfservice.stages.CommonStateFields.USER_ID_FIELD;
@@ -209,6 +210,53 @@ public final class UserQueryStageTest {
         userQueryStage.advance(context, config);
     }
 
+    @Test
+    public void testAdvanceNoUserWithIgnoreEmptyResultFlagEnabled() throws Exception {
+        // Given
+        config.setIgnoreEmptyResult(true);
+        given(context.getInput()).willReturn(newJsonValueWithQueryFields());
+        given(factory.getConnection()).willReturn(connection);
+
+        // When
+        userQueryStage.advance(context, config);
+
+        // Then
+        verify(context).putState(ACCOUNT_NOT_FOUND_FIELD, true);
+
+        verify(context, never()).putState(eq(EMAIL_FIELD), any());
+        verify(context, never()).putState(eq(USER_ID_FIELD), any(String.class));
+        verify(context, never()).putState(eq(USERNAME_FIELD), any(String.class));
+        verify(context, never()).putState(eq(ACCOUNTSTATUS_FIELD), any(String.class));
+    }
+
+    @Test
+    public void testAdvanceMultipleUsersFoundWithIgnoreEmptyResultFlagEnabled() throws Exception {
+        // Given
+        config.setIgnoreEmptyResult(true);
+        given(context.getInput()).willReturn(newJsonValueWithQueryFields());
+        given(factory.getConnection()).willReturn(connection);
+        given(resourceResponse.getContent()).willReturn(newJsonValueUser());
+        doAnswer(new Answer<Object>() {
+            @Override
+            public Object answer(InvocationOnMock invocation) throws Throwable {
+                ((QueryResourceHandler) invocation.getArguments()[2]).handleResource(resourceResponse);
+                ((QueryResourceHandler) invocation.getArguments()[2]).handleResource(resourceResponse);
+                return null;
+            }
+        }).when(connection).query(any(), any(QueryRequest.class), any(QueryResourceHandler.class));
+
+        // When
+        userQueryStage.advance(context, config);
+
+        // Then
+        verify(context).putState(ACCOUNT_NOT_FOUND_FIELD, true);
+
+        verify(context, never()).putState(eq(EMAIL_FIELD), any());
+        verify(context, never()).putState(eq(USER_ID_FIELD), any(String.class));
+        verify(context, never()).putState(eq(USERNAME_FIELD), any(String.class));
+        verify(context, never()).putState(eq(ACCOUNTSTATUS_FIELD), any(String.class));
+    }
+
     @Test (expectedExceptions = BadRequestException.class, expectedExceptionsMessageRegExp = "Invalid query filter")
     public void testAdvanceInvalidQueryFilter() throws Exception {
         // Given
@@ -312,6 +360,34 @@ public final class UserQueryStageTest {
         assertThat(putStateArgumentCaptor.getValue()).isEqualTo("Alice");
         verify(context).putState(eq(ACCOUNTSTATUS_FIELD), putStateArgumentCaptor.capture());
         assertThat(putStateArgumentCaptor.getValue()).isEqualTo("active");
+    }
+
+    @Test
+    public void testAdvanceWithIgnoreEmptyResultFlagEnabledAndUserFound() throws Exception {
+        // Given
+        config.setIgnoreEmptyResult(true);
+        given(context.getInput()).willReturn(newJsonValueWithQueryFields());
+        given(factory.getConnection()).willReturn(connection);
+        given(resourceResponse.getContent()).willReturn(newJsonValueUser());
+        doAnswer(new Answer<Object>() {
+            @Override
+            public Object answer(InvocationOnMock invocation) throws Throwable {
+                ((QueryResourceHandler) invocation.getArguments()[2]).handleResource(resourceResponse);
+                return null;
+            }
+        }).when(connection).query(any(), any(QueryRequest.class), any(QueryResourceHandler.class));
+
+        // When
+        userQueryStage.advance(context, config);
+
+        // Then
+        ArgumentCaptor<String> putStateArgumentCaptor = ArgumentCaptor.forClass(String.class);
+        verify(context).putState(eq(USER_ID_FIELD), putStateArgumentCaptor.capture());
+        assertThat(putStateArgumentCaptor.getValue()).isEqualTo("user1");
+        verify(context).putState(eq(EMAIL_FIELD), putStateArgumentCaptor.capture());
+        assertThat(putStateArgumentCaptor.getValue()).isEqualTo("email1");
+        verify(context).putState(eq(USERNAME_FIELD), putStateArgumentCaptor.capture());
+        assertThat(putStateArgumentCaptor.getValue()).isEqualTo("Alice");
     }
 
     private UserQueryConfig newUserQueryStageConfig() {

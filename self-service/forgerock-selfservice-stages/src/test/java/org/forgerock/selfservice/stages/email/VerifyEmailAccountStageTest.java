@@ -12,7 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015 ForgeRock AS.
- * Portions Copyright 2018 Wren Security.
+ * Portions Copyright 2018-2026 Wren Security.
  */
 
 package org.forgerock.selfservice.stages.email;
@@ -23,6 +23,7 @@ import static org.forgerock.json.JsonValue.json;
 import static org.forgerock.json.JsonValue.object;
 import static org.forgerock.json.test.assertj.AssertJJsonValueAssert.assertThat;
 import static org.forgerock.selfservice.core.ServiceUtils.INITIAL_TAG;
+import static org.forgerock.selfservice.stages.CommonStateFields.ACCOUNT_NOT_FOUND_FIELD;
 import static org.forgerock.selfservice.stages.CommonStateFields.EMAIL_FIELD;
 import static org.forgerock.selfservice.stages.CommonStateFields.USER_FIELD;
 import static org.forgerock.selfservice.stages.email.VerifyEmailAccountStage.REQUIREMENT_KEY_CODE;
@@ -100,6 +101,104 @@ public final class VerifyEmailAccountStageTest {
 
         // Then
         assertThat(jsonValue).isEmpty();
+    }
+
+    @Test (expectedExceptions = BadRequestException.class,
+            expectedExceptionsMessageRegExp = "Unable to verify email")
+    public void testGatherInitialRequirementsAccountNotFound() throws Exception {
+        // Given
+        given(context.containsState(ACCOUNT_NOT_FOUND_FIELD)).willReturn(true);
+        given(context.getState(ACCOUNT_NOT_FOUND_FIELD)).willReturn(json(true));
+
+        // When
+        verifyEmailStage.gatherInitialRequirements(context, config);
+    }
+
+    @Test
+    public void testGatherInitialRequirementsAccountNotFoundAndIgnoreEmptyResultFlagEnabled() throws Exception {
+        // Given
+        config.setIgnoreEmptyResult(true);
+        given(context.containsState(ACCOUNT_NOT_FOUND_FIELD)).willReturn(true);
+        given(context.getState(ACCOUNT_NOT_FOUND_FIELD)).willReturn(json(true));
+
+        // When
+        JsonValue jsonValue = verifyEmailStage.gatherInitialRequirements(context, config);
+
+        // Then
+        assertThat(jsonValue).isEmpty();
+    }
+
+    @Test (expectedExceptions = BadRequestException.class,
+            expectedExceptionsMessageRegExp = "Unable to verify email")
+    public void testGatherInitialRequirementsWithNullEmailAndIgnoreEmptyResultFlagEnabled() throws Exception {
+        // Given
+        config.setIgnoreEmptyResult(true);
+        given(context.containsState(EMAIL_FIELD)).willReturn(true);
+        given(context.getState(EMAIL_FIELD)).willReturn(newJsonValueWithEmptyEmail());
+
+        // When
+        verifyEmailStage.gatherInitialRequirements(context, config);
+    }
+
+    @Test (expectedExceptions = BadRequestException.class,
+            expectedExceptionsMessageRegExp = "Unable to verify email")
+    public void testGatherInitialRequirementsNoEmailInContextAndIgnoreEmptyResultFlagEnabled() throws Exception {
+        // Given
+        config.setIgnoreEmptyResult(true);
+
+        // When
+        verifyEmailStage.gatherInitialRequirements(context, config);
+    }
+
+    @Test (expectedExceptions = BadRequestException.class,
+            expectedExceptionsMessageRegExp = "Unable to verify email")
+    public void testAdvanceInitialStageAccountNotFound() throws Exception {
+        // Given
+        given(context.containsState(ACCOUNT_NOT_FOUND_FIELD)).willReturn(true);
+        given(context.getState(ACCOUNT_NOT_FOUND_FIELD)).willReturn(json(true));
+        given(context.getStageTag()).willReturn(INITIAL_TAG);
+
+        // When
+        verifyEmailStage.advance(context, config);
+    }
+
+    @Test
+    public void testAdvanceInitialStageAccountNotFoundAndIgnoreEmptyResultFlagEnabled() throws Exception {
+        // Given
+        given(context.containsState(ACCOUNT_NOT_FOUND_FIELD)).willReturn(true);
+        given(context.getState(ACCOUNT_NOT_FOUND_FIELD)).willReturn(json(true));
+        given(context.getStageTag()).willReturn(INITIAL_TAG);
+        config.setIgnoreEmptyResult(true);
+
+        // When
+        StageResponse stageResponse = verifyEmailStage.advance(context, config);
+
+        // Then
+        Assertions.assertThat(stageResponse.getStageTag()).isSameAs("validateCode");
+        assertThat(stageResponse.getRequirements()).stringAt("/description").isEqualTo("Verify emailed code");
+        assertThat(stageResponse.getRequirements()).stringAt("properties/code/description")
+                .isEqualTo("Enter code emailed");
+        Assertions.assertThat(stageResponse.getCallback()).isNull();
+        verify(context).putState(eq("code"), any(String.class));
+    }
+
+    @Test
+    public void testAdvanceInitialStageWithRealEmailAndIgnoreEmptyResultFlagEnabled() throws Exception {
+        // Given
+        given(context.containsState(EMAIL_FIELD)).willReturn(true);
+        given(context.getState(EMAIL_FIELD)).willReturn(newJsonValueWithEmail());
+        given(context.getStageTag()).willReturn(INITIAL_TAG);
+        config.setIgnoreEmptyResult(true);
+
+        // When
+        StageResponse stageResponse = verifyEmailStage.advance(context, config);
+
+        // Then
+        Assertions.assertThat(stageResponse.getStageTag()).isSameAs("validateCode");
+        assertThat(stageResponse.getRequirements()).stringAt("/description").isEqualTo("Verify emailed code");
+        assertThat(stageResponse.getRequirements()).stringAt("properties/code/description")
+                .isEqualTo("Enter code emailed");
+        Assertions.assertThat(stageResponse.getCallback()).isNotNull().isInstanceOf(SnapshotTokenCallback.class);
     }
 
     @Test (expectedExceptions = BadRequestException.class,
@@ -253,6 +352,10 @@ public final class VerifyEmailAccountStageTest {
 
     private JsonValue newJsonValueWithEmail() {
         return json(TEST_EMAIL_ID);
+    }
+
+    private JsonValue newJsonValueWithEmptyEmail() {
+        return json(null);
     }
 
     private JsonValue newJsonValueUser() {

@@ -12,9 +12,11 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015-2017 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 package org.forgerock.selfservice.stages.user;
 
+import static org.forgerock.selfservice.stages.CommonStateFields.ACCOUNT_NOT_FOUND_FIELD;
 import static org.forgerock.selfservice.stages.CommonStateFields.EMAIL_FIELD;
 import static org.forgerock.selfservice.stages.CommonStateFields.USER_ID_FIELD;
 import static org.forgerock.selfservice.stages.CommonStateFields.USERNAME_FIELD;
@@ -94,12 +96,21 @@ public final class UserQueryStage implements ProgressStage<UserQueryConfig> {
             throw new BadRequestException("Invalid query filter");
         }
 
-        JsonValue user = findUser(context.getRequestContext(), queryFilter.asString(), config);
+        List<JsonValue> users = findUsers(context.getRequestContext(), queryFilter.asString(), config);
 
-        putState(USER_ID_FIELD, context, config.getIdentityIdField(), user);
-        putState(EMAIL_FIELD, context, config.getIdentityEmailField(), user);
-        putState(USERNAME_FIELD, context, config.getIdentityUsernameField(), user);
-        putState(ACCOUNTSTATUS_FIELD, context, config.getIdentityAccountStatusField(), user);
+        if (users.size() == 1) {
+            JsonValue user = users.get(0);
+            putState(USER_ID_FIELD, context, config.getIdentityIdField(), user);
+            putState(EMAIL_FIELD, context, config.getIdentityEmailField(), user);
+            putState(USERNAME_FIELD, context, config.getIdentityUsernameField(), user);
+            putState(ACCOUNTSTATUS_FIELD, context, config.getIdentityAccountStatusField(), user);
+        } else if (config.isIgnoreEmptyResult()) {
+            // No unique user found; mark the account as not found so that stages tolerating it can skip their
+            // work. Leave the user related state unset so that stages requiring it still fail.
+            context.putState(ACCOUNT_NOT_FOUND_FIELD, true);
+        } else {
+            throw new BadRequestException("Unable to find account");
+        }
 
         return StageResponse.newBuilder().build();
     }
@@ -121,29 +132,24 @@ public final class UserQueryStage implements ProgressStage<UserQueryConfig> {
         return result;
     }
 
-    private JsonValue findUser(Context requestContext, String queryFilter,
-                               UserQueryConfig config) throws ResourceException {
+    private List<JsonValue> findUsers(Context requestContext, String queryFilter,
+                                      UserQueryConfig config) throws ResourceException {
         QueryRequest request = Requests
                 .newQueryRequest(config.getIdentityServiceUrl())
                 .setQueryFilter(QueryFilters.parse(queryFilter));
 
-        final List<JsonValue> user = new ArrayList<>();
+        final List<JsonValue> users = new ArrayList<>();
         try (Connection connection = connectionFactory.getConnection()) {
             connection.query(requestContext, request,
                     new QueryResourceHandler() {
                         @Override
                         public boolean handleResource(ResourceResponse resourceResponse) {
-                            user.add(resourceResponse.getContent());
+                            users.add(resourceResponse.getContent());
                             return true;
                         }
                     });
         }
-
-        if (user.isEmpty() || user.size() > 1) {
-            throw new BadRequestException("Unable to find account");
-        }
-
-        return user.get(0);
+        return users;
     }
 
     private void putState(String key, ProcessContext context, String userFieldName, JsonValue user) {

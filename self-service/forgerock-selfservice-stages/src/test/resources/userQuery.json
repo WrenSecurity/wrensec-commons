@@ -5,5 +5,6 @@
   "identityEmailField" : "email",
   "identityUsernameField" : "username",
   "identityAccountStatusField" : "accountStatus",
-  "validQueryFields" : ["username", "email"]
+  "validQueryFields" : ["username", "email"],
+  "ignoreEmptyResult" : true
 }

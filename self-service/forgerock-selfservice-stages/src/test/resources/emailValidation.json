@@ -15,5 +15,6 @@
   "mimeType": "text/plain",
   "from": "noreply@example.com",
   "verificationLink": "/verifyemail",
-  "verificationLinkToken": "abc123"
+  "verificationLinkToken": "abc123",
+  "ignoreEmptyResult": true
 }

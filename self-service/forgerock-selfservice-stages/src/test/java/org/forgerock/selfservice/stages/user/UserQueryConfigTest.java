@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015-2017 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 package org.forgerock.selfservice.stages.user;
 
@@ -48,6 +49,7 @@ public final class UserQueryConfigTest {
         assertThat(queryConfig.getValidQueryFields()).contains("username");
         assertThat(queryConfig.getIdentityUsernameField()).isEqualTo("username");
         assertThat(queryConfig.getIdentityAccountStatusField()).isEqualTo("accountStatus");
+        assertThat(queryConfig.isIgnoreEmptyResult()).isTrue();
     }
 
 }
