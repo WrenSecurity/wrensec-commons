@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 
 package org.forgerock.selfservice.stages.email;
@@ -44,6 +45,7 @@ public final class VerifyEmailAccountConfig implements StageConfig {
     private String verificationLink;
     private String verificationLinkToken;
     private String identityEmailField;
+    private boolean ignoreEmptyResult;
 
     /**
      * Gets the URL for the email service.
@@ -245,6 +247,28 @@ public final class VerifyEmailAccountConfig implements StageConfig {
         return this;
     }
 
+    /**
+     * Gets the flag indicating whether the stage should ignore empty user result set.
+     *
+     * @return the boolean flag value
+     */
+    public boolean isIgnoreEmptyResult() {
+        return ignoreEmptyResult;
+    }
+
+    /**
+     * Sets the flag for ignoring empty user result set.
+     *
+     * @param ignoreEmptyResult
+     *          the boolean flag value
+     *
+     * @return this config instance
+     */
+    public VerifyEmailAccountConfig setIgnoreEmptyResult(boolean ignoreEmptyResult) {
+        this.ignoreEmptyResult = ignoreEmptyResult;
+        return this;
+    }
+
     @Override
     public String getName() {
         return NAME;
@@ -276,14 +300,15 @@ public final class VerifyEmailAccountConfig implements StageConfig {
                 && Objects.equals(mimeType, that.mimeType)
                 && Objects.equals(verificationLink, that.verificationLink)
                 && Objects.equals(verificationLinkToken, that.verificationLinkToken)
-                && Objects.equals(identityEmailField, that.identityEmailField);
+                && Objects.equals(identityEmailField, that.identityEmailField)
+                && ignoreEmptyResult == that.ignoreEmptyResult;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(getName(), getProgressStageClassName(),
                 emailServiceUrl, emailServiceParameters, subjectTranslations, from, messageTranslations, mimeType,
-                verificationLink, verificationLinkToken, identityEmailField);
+                verificationLink, verificationLinkToken, identityEmailField, ignoreEmptyResult);
     }
 
 }

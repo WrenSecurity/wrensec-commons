@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015-2017 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 
 package org.forgerock.selfservice.stages;
@@ -51,5 +52,12 @@ public final class CommonStateFields {
      * The account status.
      */
     public static final String ACCOUNTSTATUS_FIELD = "accountStatus";
+
+    /**
+     * Flag set when no account matched the user query and the query stage is configured to ignore it in order to
+     * prevent account enumeration. When set, user related state (id, username, email, account status) is not
+     * available.
+     */
+    public static final String ACCOUNT_NOT_FOUND_FIELD = "accountNotFound";
 
 }

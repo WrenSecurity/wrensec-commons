@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015-2017 ForgeRock AS.
+ * Portions Copyright 2026 Wren Security.
  */
 package org.forgerock.selfservice.stages.user;
 
@@ -38,6 +39,7 @@ public final class UserQueryConfig implements StageConfig {
     private String identityEmailField;
     private String identityUsernameField;
     private String identityAccountStatusField;
+    private boolean ignoreEmptyResult;
 
     /**
      * Gets the set of query fields to be used when looking up the user.
@@ -171,6 +173,28 @@ public final class UserQueryConfig implements StageConfig {
         return this;
     }
 
+    /**
+     * Gets the flag indicating whether the stage should ignore empty user result set.
+     *
+     * @return the boolean flag value
+     */
+    public boolean isIgnoreEmptyResult() {
+        return ignoreEmptyResult;
+    }
+
+    /**
+     * Sets the flag for ignoring empty user result set.
+     *
+     * @param ignoreEmptyResult
+     *          the boolean flag value
+     *
+     * @return this config instance
+     */
+    public UserQueryConfig setIgnoreEmptyResult(boolean ignoreEmptyResult) {
+        this.ignoreEmptyResult = ignoreEmptyResult;
+        return this;
+    }
+
     @Override
     public String getName() {
         return NAME;
@@ -199,14 +223,15 @@ public final class UserQueryConfig implements StageConfig {
                 && Objects.equals(identityIdField, that.identityIdField)
                 && Objects.equals(identityEmailField, that.identityEmailField)
                 && Objects.equals(identityUsernameField, that.identityUsernameField)
-                && Objects.equals(identityAccountStatusField, that.identityAccountStatusField);
+                && Objects.equals(identityAccountStatusField, that.identityAccountStatusField)
+                && ignoreEmptyResult == that.ignoreEmptyResult;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(getName(), getProgressStageClassName(),
                 validQueryFields, identityServiceUrl, identityIdField,
-                identityEmailField, identityUsernameField, identityAccountStatusField);
+                identityEmailField, identityUsernameField, identityAccountStatusField, ignoreEmptyResult);
     }
 
 }

@@ -12,6 +12,7 @@
  * information: "Portions copyright [year] [name of copyright owner]".
  *
  * Copyright 2015 ForgeRock AS.
+ * Portions copyright 2026 Wren Security.
  */
 package org.forgerock.selfservice.stages.email;
 
@@ -51,6 +52,7 @@ public final class VerifyEmailAccountConfigTest {
         assertThat(verifyEmailAccountConfig.getMessageTranslations()).containsKey(Locale.forLanguageTag("fr"));
         assertThat(verifyEmailAccountConfig.getSubjectTranslations()).containsKey(Locale.forLanguageTag("en"));
         assertThat(verifyEmailAccountConfig.getSubjectTranslations()).containsKey(Locale.forLanguageTag("fr"));
+        assertThat(verifyEmailAccountConfig.isIgnoreEmptyResult()).isTrue();
     }
 
 }
