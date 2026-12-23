@@ -21,18 +21,19 @@
     <parent>
         <artifactId>commons-parent</artifactId>
         <groupId>org.wrensecurity.commons</groupId>
-        <version>22.7.0-SNAPSHOT</version>
+        <version>23.1.2-SNAPSHOT</version>
     </parent>
 
     <artifactId>security</artifactId>
 
-    <name>Wren Security Commons JSON Patch - Library</name>
-    <description>Wren Security JSON Patch project</description>
+    <name>Forgerock Commons - Security</name>
+    <description>Common instantiation and handling of keystores</description>
 
     <dependencies>
         <dependency>
             <groupId>org.wrensecurity.commons</groupId>
             <artifactId>forgerock-util</artifactId>
+            <version>${project.version}</version>
         </dependency>
 
         <dependency>
@@ -83,6 +84,7 @@
         <dependency>
             <groupId>org.wrensecurity.commons</groupId>
             <artifactId>i18n-core</artifactId>
+            <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

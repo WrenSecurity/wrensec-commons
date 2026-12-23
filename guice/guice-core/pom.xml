@@ -13,7 +13,7 @@
     information: "Portions Copyrighted [year] [name of copyright owner]".
 
     Copyright 2014 ForgeRock AS.
-    Portions Copyright 2017-2021 Wren Security.
+    Portions Copyright 2017-2026 Wren Security.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
@@ -21,7 +21,7 @@
     <parent>
         <groupId>org.wrensecurity.commons</groupId>
         <artifactId>wrensec-guice</artifactId>
-        <version>22.7.0-SNAPSHOT</version>
+        <version>23.1.2-SNAPSHOT</version>
         <relativePath>../</relativePath>
     </parent>
 
@@ -34,7 +34,12 @@
         <dependency>
             <groupId>com.google.inject</groupId>
             <artifactId>guice</artifactId>
-            <classifier>no_aop</classifier>
+        </dependency>
+
+        <dependency>
+            <!-- Override vulnerable version pulled by guice -->
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
         </dependency>
     </dependencies>
 </project>

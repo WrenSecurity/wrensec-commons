@@ -13,70 +13,53 @@
     information: "Portions copyright [year] [name of copyright owner]".
 
     Copyright (c) 2015 ForgeRock AS. All Rights Reserved
-    Portions Copyright 2017-2023 Wren Security.
+    Portions Copyright 2017-2024 Wren Security.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <artifactId>forgerock-selfservice</artifactId>
         <groupId>org.wrensecurity.commons</groupId>
-        <version>22.7.0-SNAPSHOT</version>
+        <artifactId>forgerock-selfservice</artifactId>
+        <version>23.1.2-SNAPSHOT</version>
     </parent>
 
     <artifactId>forgerock-selfservice-example-ui</artifactId>
-    <packaging>pom</packaging>
 
     <name>Wren Security Commons Self Service - Example UI</name>
     <description>UI for Wren Security Self-Service Example</description>
 
     <properties>
-        <forgerock-ui.version>22.1.2</forgerock-ui.version>
+        <wrensec-ui.version>23.1.0</wrensec-ui.version>
+        <node.install.directory>${project.basedir}</node.install.directory>
     </properties>
 
+    <dependencies>
+        <dependency>
+            <groupId>org.wrensecurity.commons</groupId>
+            <artifactId>wrensec-ui-commons</artifactId>
+            <version>${wrensec-ui.version}</version>
+            <type>zip</type>
+            <classifier>user</classifier>
+        </dependency>
+
+        <dependency>
+            <groupId>org.wrensecurity.commons</groupId>
+            <artifactId>wrensec-ui-commons</artifactId>
+            <version>${wrensec-ui.version}</version>
+            <type>zip</type>
+            <classifier>build</classifier>
+        </dependency>
+    </dependencies>
+
     <build>
-        <resources>
-            <resource>
-                <directory>${basedir}/src/main/resources</directory>
-                <filtering>true</filtering>
-            </resource>
-
-            <resource>
-                <directory>${basedir}/src/main/js</directory>
-                <filtering>true</filtering>
-            </resource>
-        </resources>
-
         <plugins>
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>jslint-maven-plugin</artifactId>
-                <version>1.0.1</version>
-
-                <configuration>
-                    <excludes>
-                        <exclude>**/libs/*.js</exclude>
-                        <exclude>**/*Test.js</exclude>
-                    </excludes>
-                </configuration>
-
-                <executions>
-                    <execution>
-                        <phase>validate</phase>
-
-                        <goals>
-                            <goal>jslint</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
-
             <plugin>
                 <artifactId>maven-resources-plugin</artifactId>
 
                 <executions>
                     <execution>
-                        <phase>generate-resources</phase>
+                        <phase>process-resources</phase>
 
                         <goals>
                             <goal>resources</goal>
@@ -92,8 +75,7 @@
                 <executions>
                     <execution>
                         <id>unpack</id>
-                        <phase>generate-resources</phase>
-
+                        <phase>initialize</phase>
                         <goals>
                             <goal>unpack</goal>
                         </goals>
@@ -101,31 +83,70 @@
                         <configuration>
                             <artifactItems>
                                 <artifactItem>
-                                    <groupId>org.forgerock.commons.ui</groupId>
-                                    <artifactId>forgerock-ui-user</artifactId>
-                                    <version>${forgerock-ui.version}</version>
+                                    <groupId>org.wrensecurity.commons</groupId>
+                                    <artifactId>wrensec-ui-commons</artifactId>
+                                    <version>${wrensec-ui.version}</version>
                                     <type>zip</type>
-                                    <classifier>www</classifier>
+                                    <classifier>user</classifier>
+                                    <outputDirectory>${project.build.directory}/ui-compose</outputDirectory>
+                                </artifactItem>
+
+                                <artifactItem>
+                                    <groupId>org.wrensecurity.commons</groupId>
+                                    <artifactId>wrensec-ui-commons</artifactId>
+                                    <version>${wrensec-ui.version}</version>
+                                    <type>zip</type>
+                                    <classifier>build</classifier>
+                                    <outputDirectory>${project.build.directory}/ui-libs</outputDirectory>
                                 </artifactItem>
                             </artifactItems>
                         </configuration>
                     </execution>
+                </executions>
+            </plugin>
 
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <version>1.14.2</version>
+
+                <configuration>
+                    <installDirectory>${project.parent.basedir}</installDirectory>
+                    <nodeVersion>v18.16.0</nodeVersion>
+                    <npmVersion>8.19.4</npmVersion>
+                    <nodeDownloadRoot>https://nodejs.org/dist/</nodeDownloadRoot>
+                    <npmDownloadRoot>https://wrensecurity.jfrog.io/artifactory/api/npm/npm-virtual/npm/-/</npmDownloadRoot>
+                </configuration>
+
+                <executions>
                     <execution>
-                        <id>copy-dependencies-less</id>
-                        <phase>generate-resources</phase>
+                        <id>install-node-and-npm</id>
+                        <phase>initialize</phase>
 
                         <goals>
-                            <goal>copy-dependencies</goal>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                    </execution>
+
+                    <execution>
+                        <id>npm-install</id>
+                        <phase>initialize</phase>
+
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                    </execution>
+
+                    <execution>
+                        <id>npm-build</id>
+                        <phase>process-resources</phase>
+
+                        <goals>
+                            <goal>npm</goal>
                         </goals>
 
                         <configuration>
-                            <includeArtifactIds>less</includeArtifactIds>
-                            <includeTypes>js</includeTypes>
-                            <outputDirectory>${project.build.directory}/less</outputDirectory>
-                            <overWriteReleases>false</overWriteReleases>
-                            <overWriteSnapshots>false</overWriteSnapshots>
-                            <overWriteIfNewer>true</overWriteIfNewer>
+                            <arguments>run build -- --target-version=${project.version}</arguments>
                         </configuration>
                     </execution>
                 </executions>
@@ -136,26 +157,8 @@
 
                 <executions>
                     <execution>
-                        <id>prepare-working-dir</id>
-                        <phase>generate-resources</phase>
-
-                        <goals>
-                            <goal>single</goal>
-                        </goals>
-
-                        <configuration>
-                            <finalName>www</finalName>
-                            <appendAssemblyId>false</appendAssemblyId>
-
-                            <descriptors>
-                                <descriptor>src/main/assembly/dir.xml</descriptor>
-                            </descriptors>
-                        </configuration>
-                    </execution>
-
-                    <execution>
                         <id>build-final-zip</id>
-                        <phase>compile</phase>
+                        <phase>package</phase>
 
                         <goals>
                             <goal>single</goal>
@@ -169,84 +172,6 @@
                     </execution>
                 </executions>
             </plugin>
-
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-antrun-plugin</artifactId>
-
-                <executions>
-                    <execution>
-                        <id>compile-structure-less-to-css</id>
-                        <phase>prepare-package</phase>
-
-                        <configuration>
-                            <target name="compileLess">
-                                <java classname="org.mozilla.javascript.tools.shell.Main" fork="true">
-                                    <classpath refid="maven.compile.classpath" />
-                                    <arg value="${project.build.directory}/less/less-1.5.1-rhino.js" />
-                                    <arg value="${project.build.directory}/www/css/structure.less" />
-                                    <arg value="${project.build.directory}/www/css/structure.css" />
-                                </java>
-                            </target>
-                        </configuration>
-
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                    </execution>
-
-                    <execution>
-                        <id>compile-theme-less-to-css</id>
-                        <phase>prepare-package</phase>
-
-                        <configuration>
-                            <target name="compileLess">
-                                <java classname="org.mozilla.javascript.tools.shell.Main" fork="true">
-                                    <classpath refid="maven.compile.classpath" />
-                                    <arg value="${project.build.directory}/less/less-1.5.1-rhino.js" />
-                                    <arg value="${project.build.directory}/www/css/theme.less" />
-                                    <arg value="${project.build.directory}/www/css/theme.css" />
-                                </java>
-                            </target>
-                        </configuration>
-
-                        <goals>
-                            <goal>run</goal>
-                        </goals>
-                    </execution>
-                </executions>
-            </plugin>
         </plugins>
     </build>
-
-    <dependencies>
-        <dependency>
-            <groupId>org.forgerock.commons.ui</groupId>
-            <artifactId>forgerock-ui-user</artifactId>
-            <version>${forgerock-ui.version}</version>
-            <type>zip</type>
-            <classifier>www</classifier>
-        </dependency>
-
-        <dependency>
-            <groupId>org.forgerock.commons.ui.libs</groupId>
-            <artifactId>less</artifactId>
-            <version>1.5.1</version>
-            <classifier>rhino</classifier>
-            <type>js</type>
-        </dependency>
-
-        <dependency>
-            <groupId>de.matrixweb.osgi.wrapped</groupId>
-            <artifactId>osgi-wrapped-rhino</artifactId>
-            <version>1.7R4</version>
-
-            <exclusions>
-                <exclusion>
-                    <groupId>org.mozilla</groupId>
-                    <artifactId>rhino</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-    </dependencies>
 </project>

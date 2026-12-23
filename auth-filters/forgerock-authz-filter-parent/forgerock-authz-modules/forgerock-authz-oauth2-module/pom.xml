@@ -21,7 +21,7 @@
     <parent>
         <groupId>org.wrensecurity.commons</groupId>
         <artifactId>forgerock-authz-modules</artifactId>
-        <version>22.7.0-SNAPSHOT</version>
+        <version>23.1.2-SNAPSHOT</version>
     </parent>
 
     <artifactId>forgerock-authz-oauth2-module</artifactId>
@@ -38,11 +38,13 @@
         <dependency>
             <groupId>org.wrensecurity.http</groupId>
             <artifactId>chf-http-core</artifactId>
+            <version>${project.version}</version>
         </dependency>
 
         <dependency>
             <groupId>org.wrensecurity.commons</groupId>
             <artifactId>json-resource-http</artifactId>
+            <version>${project.version}</version>
             <optional>true</optional>
         </dependency>
 
